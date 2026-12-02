@@ -72,8 +72,10 @@ def next_image():
 
 def check():
     """게시하지 않고 토큰과 계정 연결만 확인합니다."""
-    user_id = env("IG_USER_ID")
-    token = env("IG_ACCESS_TOKEN")
+    user_id = env("IG_USER_ID").strip()
+    token = env("IG_ACCESS_TOKEN").strip().strip('"').strip("'")
+    kind = "Facebook(EAA)" if token.startswith("EAA") else "Instagram(IG)" if token.startswith("IG") else "알 수 없음"
+    print(f"토큰 종류: {kind}, 길이: {len(token)}자")
     info = api("GET", user_id, {"fields": "username,media_count", "access_token": token})
     print(f"연결 확인 완료: @{info.get('username')} (게시물 {info.get('media_count')}개)")
 
@@ -97,8 +99,8 @@ def main():
         print("[DRY_RUN] 실제 업로드는 하지 않았습니다.")
         return
 
-    user_id = env("IG_USER_ID")
-    token = env("IG_ACCESS_TOKEN")
+    user_id = env("IG_USER_ID").strip()
+    token = env("IG_ACCESS_TOKEN").strip().strip('"').strip("'")
 
     # 1) 미디어 컨테이너 생성
     container = api("POST", f"{user_id}/media",
