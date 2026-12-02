@@ -3,7 +3,7 @@ name: 카드 미리보기
 on:
   workflow_dispatch:
     inputs:
-      no:
+      number:
         description: "번호"
         default: "10"
       text:
@@ -21,7 +21,7 @@ jobs:
       - run: pip install pillow
       - name: 글꼴별 미리보기 만들기
         env:
-          NO: ${{ inputs.no }}
+          NO: ${{ inputs.number }}
           TEXT: ${{ inputs.text }}
         run: |
           mkdir -p preview
