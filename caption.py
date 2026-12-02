@@ -6,10 +6,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 
 
-def build(numbers):
+def build(numbers, tags=True):
     with (ROOT / "summaries.csv").open(encoding="utf-8") as f:
         summ = {int(r["no"]): r["summary"].strip() for r in csv.DictReader(f)}
-    tags = os.environ.get("DEFAULT_CAPTION", "").strip()
+    tags = os.environ.get("DEFAULT_CAPTION", "").strip() if tags else ""
     lines = [summ[n] for n in numbers if n in summ]
     if len(lines) > 1:
         lines = [f"{i}. {s}" for i, s in enumerate(lines, 1)]

@@ -95,6 +95,8 @@ def check():
 def main():
     if os.environ.get("CHECK") == "1":
         check()
+        import threads
+        threads.check()
         return
     dry = os.environ.get("DRY_RUN") == "1"
     # 한 게시글에 넣을 장수 (2장 이상이면 여러 장 넘겨 보는 캐러셀 게시글, 최대 10장)
@@ -137,11 +139,19 @@ def main():
     result = api("POST", f"{user_id}/media_publish", {"creation_id": cid, "access_token": token})
     print(f"게시 완료! media id = {result['id']}")
 
+    # 쓰레드에도 같은 카드 올리기 (실패해도 인스타 기록은 남김)
+    threads_id = None
+    try:
+        import threads
+        threads_id = threads.post(urls, build(nums, tags=False))
+    except Exception as e:
+        print(f"[경고] 쓰레드 게시 실패: {e}")
+
     POSTED.mkdir(exist_ok=True)
     log = json.loads(LOG.read_text()) if LOG.exists() else []
     for p in imgs:
         shutil.move(str(p), POSTED / p.name)
-        log.append({"file": p.name, "media_id": result["id"],
+        log.append({"file": p.name, "media_id": result["id"], "threads_id": threads_id,
                     "posted_at": time.strftime("%Y-%m-%d %H:%M:%S")})
     LOG.write_text(json.dumps(log, ensure_ascii=False, indent=2))
 
