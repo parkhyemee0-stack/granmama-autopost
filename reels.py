@@ -70,7 +70,8 @@ def main():
         print("릴스로 올릴 새 문장이 없습니다. sayings.csv 에 문장을 추가해 주세요.")
         return
     video = make_video(no, lines)
-    caption = os.environ.get("DEFAULT_CAPTION", "")
+    from caption import build
+    caption = build([no])
     print(f"릴스: {no:03d} ({video.stat().st_size // 1024}KB)\n캡션: {caption!r}")
     if os.environ.get("DRY_RUN") == "1":
         print("[DRY_RUN] 실제 업로드는 하지 않았습니다.")

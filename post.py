@@ -105,7 +105,9 @@ def main():
         return
 
     captions = load_captions()
-    caption = captions.get(imgs[0].name) or os.environ.get("DEFAULT_CAPTION", "")
+    from caption import build
+    nums = [int(p.stem) for p in imgs if p.stem.isdigit()]
+    caption = captions.get(imgs[0].name) or build(nums)
     base = (env("IMAGE_BASE_URL", required=not dry) or "https://example.com/queue").rstrip("/")
     urls = [f"{base}/{urllib.parse.quote(p.name)}" for p in imgs]
 
