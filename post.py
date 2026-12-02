@@ -65,9 +65,21 @@ def load_captions():
         return {row["file"].strip(): row["caption"] for row in csv.DictReader(f)}
 
 
-def next_image():
+def next_images(n):
     files = sorted(p for p in QUEUE.glob("*") if p.suffix.lower() in EXTS)
-    return files[0] if files else None
+    return files[:n]
+
+
+def wait_ready(cid, token):
+    for _ in range(30):
+        status = api("GET", cid, {"fields": "status_code", "access_token": token})
+        code = status.get("status_code")
+        if code == "FINISHED":
+            return
+        if code == "ERROR":
+            sys.exit(f"이미지 처리 실패: {status}")
+        time.sleep(5)
+    sys.exit("이미지 처리 시간 초과")
 
 
 def check():
@@ -85,16 +97,19 @@ def main():
         check()
         return
     dry = os.environ.get("DRY_RUN") == "1"
-    img = next_image()
-    if not img:
+    # 한 게시글에 넣을 장수 (2장 이상이면 여러 장 넘겨 보는 캐러셀 게시글, 최대 10장)
+    per_post = max(1, min(10, int(os.environ.get("PER_POST") or 1)))
+    imgs = next_images(per_post)
+    if not imgs:
         print("queue/ 에 올릴 이미지가 없습니다. 새 이미지를 넣어 주세요.")
         return
 
-    caption = load_captions().get(img.name) or os.environ.get("DEFAULT_CAPTION", "")
-    base = env("IMAGE_BASE_URL", required=not dry) or "https://example.com/queue"
-    image_url = f"{base.rstrip('/')}/{urllib.parse.quote(img.name)}"
+    captions = load_captions()
+    caption = captions.get(imgs[0].name) or os.environ.get("DEFAULT_CAPTION", "")
+    base = (env("IMAGE_BASE_URL", required=not dry) or "https://example.com/queue").rstrip("/")
+    urls = [f"{base}/{urllib.parse.quote(p.name)}" for p in imgs]
 
-    print(f"올릴 이미지: {img.name}\n이미지 주소: {image_url}\n캡션: {caption!r}")
+    print(f"올릴 이미지: {', '.join(p.name for p in imgs)}\n캡션: {caption!r}")
     if dry:
         print("[DRY_RUN] 실제 업로드는 하지 않았습니다.")
         return
@@ -102,33 +117,30 @@ def main():
     user_id = env("IG_USER_ID").strip()
     token = env("IG_ACCESS_TOKEN").strip().strip('"').strip("'")
 
-    # 1) 미디어 컨테이너 생성
-    container = api("POST", f"{user_id}/media",
-                    {"image_url": image_url, "caption": caption, "access_token": token})
-    cid = container["id"]
-
-    # 2) 처리 완료 대기
-    for _ in range(30):
-        status = api("GET", cid, {"fields": "status_code", "access_token": token})
-        code = status.get("status_code")
-        if code == "FINISHED":
-            break
-        if code == "ERROR":
-            sys.exit(f"이미지 처리 실패: {status}")
-        time.sleep(5)
+    if len(imgs) == 1:
+        cid = api("POST", f"{user_id}/media",
+                  {"image_url": urls[0], "caption": caption, "access_token": token})["id"]
     else:
-        sys.exit("이미지 처리 시간 초과")
+        children = []
+        for u in urls:
+            child = api("POST", f"{user_id}/media",
+                        {"image_url": u, "is_carousel_item": "true", "access_token": token})["id"]
+            wait_ready(child, token)
+            children.append(child)
+        cid = api("POST", f"{user_id}/media",
+                  {"media_type": "CAROUSEL", "children": ",".join(children),
+                   "caption": caption, "access_token": token})["id"]
+    wait_ready(cid, token)
 
-    # 3) 게시
     result = api("POST", f"{user_id}/media_publish", {"creation_id": cid, "access_token": token})
     print(f"게시 완료! media id = {result['id']}")
 
-    # 4) 기록 & 파일 이동
     POSTED.mkdir(exist_ok=True)
-    shutil.move(str(img), POSTED / img.name)
     log = json.loads(LOG.read_text()) if LOG.exists() else []
-    log.append({"file": img.name, "media_id": result["id"],
-                "posted_at": time.strftime("%Y-%m-%d %H:%M:%S")})
+    for p in imgs:
+        shutil.move(str(p), POSTED / p.name)
+        log.append({"file": p.name, "media_id": result["id"],
+                    "posted_at": time.strftime("%Y-%m-%d %H:%M:%S")})
     LOG.write_text(json.dumps(log, ensure_ascii=False, indent=2))
 
 
