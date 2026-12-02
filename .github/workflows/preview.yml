@@ -1,0 +1,35 @@
+name: 카드 미리보기
+
+on:
+  workflow_dispatch:
+    inputs:
+      no:
+        description: "번호"
+        default: "10"
+      text:
+        description: "문장 (줄은 | 로 구분)"
+        required: true
+
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pillow
+      - name: 글꼴별 미리보기 만들기
+        env:
+          NO: ${{ inputs.no }}
+          TEXT: ${{ inputs.text }}
+        run: |
+          mkdir -p preview
+          for f in fonts/*.ttf; do
+            name=$(basename "$f" .ttf)
+            python make_card.py --no "$NO" --text "$TEXT" --font "$f" --out "preview/$name.jpg"
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: preview
+          path: preview/
