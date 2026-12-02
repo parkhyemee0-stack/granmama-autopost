@@ -34,10 +34,10 @@ def make_card(no, lines, out, font_path=DEFAULT_FONT, size=(1080, 1350)):
 
     f_handle = ImageFont.truetype(str(font_path), int(W * 0.030))
     f_title = ImageFont.truetype(str(font_path), int(W * 0.040))
-    f_body = ImageFont.truetype(str(font_path), int(W * 0.056))
+    f_body = ImageFont.truetype(str(font_path), int(W * 0.047))
 
     # 본문 폭이 넘치면 글자 크기를 줄입니다
-    body_size = int(W * 0.056)
+    body_size = int(W * 0.047)
     while body_size > 20 and max(d.textlength(l, font=f_body) for l in lines) > W - 2 * margin:
         body_size -= 2
         f_body = ImageFont.truetype(str(font_path), body_size)
@@ -52,7 +52,7 @@ def make_card(no, lines, out, font_path=DEFAULT_FONT, size=(1080, 1350)):
         if item is None:
             continue
         text, font, color = item
-        base = y0 + step * i + step - int(step * 0.18)  # 줄 바로 위에 글자 밑선
+        base = y0 + step * i + step - int(step * 0.24)  # 줄 바로 위에 글자 밑선
         d.text((W / 2, base), text, font=font, fill=color, anchor="ms")
 
     Path(out).parent.mkdir(parents=True, exist_ok=True)
