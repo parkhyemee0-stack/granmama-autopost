@@ -1,0 +1,104 @@
+#!/usr/bin/env python3
+"""[할머니의 한마디] 릴스 자동 업로드.
+
+sayings.csv 에서 아직 릴스로 안 올린 다음 번호를 골라
+9:16 카드 → 정지 화면 영상(MP4) 으로 만들고, Instagram API 로 릴스 게시합니다.
+영상은 GitHub 에 올리지 않고 Instagram 업로드 서버로 바로 보냅니다(resumable upload).
+
+환경변수: IG_USER_ID, IG_ACCESS_TOKEN, DEFAULT_CAPTION(선택),
+          REELS_START(선택, 기본 10), REELS_SECONDS(선택, 기본 7), DRY_RUN=1
+"""
+import csv
+import json
+import os
+import subprocess
+import sys
+import time
+import urllib.request
+from pathlib import Path
+
+from make_card import make_card
+from post import api, env, API_VERSION
+
+ROOT = Path(__file__).resolve().parent
+LOG = ROOT / "reels_log.json"
+WORK = ROOT / "build"
+
+
+def next_saying():
+    done = {e["no"] for e in json.loads(LOG.read_text())} if LOG.exists() else set()
+    start = int(os.environ.get("REELS_START") or 10)
+    with (ROOT / "sayings.csv").open(encoding="utf-8") as f:
+        for r in csv.DictReader(f):
+            n = int(r["no"])
+            if n >= start and n not in done:
+                return n, [s.strip() for s in r["text"].split("|")]
+    return None, None
+
+
+def make_video(no, lines):
+    WORK.mkdir(exist_ok=True)
+    img = make_card(no, lines, WORK / f"{no:03d}.jpg", full=True)
+    out = WORK / f"{no:03d}.mp4"
+    secs = os.environ.get("REELS_SECONDS") or "7"
+    subprocess.run([
+        "ffmpeg", "-y", "-loglevel", "error",
+        "-loop", "1", "-framerate", "30", "-i", str(img),
+        "-f", "lavfi", "-i", "anullsrc=channel_layout=stereo:sample_rate=44100",
+        "-t", secs, "-c:v", "libx264", "-pix_fmt", "yuv420p", "-r", "30",
+        "-c:a", "aac", "-b:a", "128k", "-shortest", "-movflags", "+faststart", str(out),
+    ], check=True)
+    return out
+
+
+def upload(container_id, path, token):
+    data = path.read_bytes()
+    req = urllib.request.Request(
+        f"https://rupload.facebook.com/ig-api-upload/{API_VERSION}/{container_id}",
+        data=data, method="POST",
+        headers={"Authorization": f"OAuth {token}", "offset": "0", "file_size": str(len(data))})
+    try:
+        with urllib.request.urlopen(req, timeout=300) as r:
+            return json.load(r)
+    except urllib.error.HTTPError as e:
+        sys.exit(f"영상 업로드 오류 {e.code}: {e.read().decode()}")
+
+
+def main():
+    no, lines = next_saying()
+    if no is None:
+        print("릴스로 올릴 새 문장이 없습니다. sayings.csv 에 문장을 추가해 주세요.")
+        return
+    video = make_video(no, lines)
+    caption = os.environ.get("DEFAULT_CAPTION", "")
+    print(f"릴스: {no:03d} ({video.stat().st_size // 1024}KB)\n캡션: {caption!r}")
+    if os.environ.get("DRY_RUN") == "1":
+        print("[DRY_RUN] 실제 업로드는 하지 않았습니다.")
+        return
+
+    user_id = env("IG_USER_ID").strip()
+    token = env("IG_ACCESS_TOKEN").strip().strip('"').strip("'")
+    cid = api("POST", f"{user_id}/media", {
+        "media_type": "REELS", "upload_type": "resumable", "caption": caption,
+        "share_to_feed": "true", "access_token": token})["id"]
+    upload(cid, video, token)
+
+    for _ in range(60):  # 영상 처리는 최대 5분 기다림
+        st = api("GET", cid, {"fields": "status_code,status", "access_token": token})
+        if st.get("status_code") == "FINISHED":
+            break
+        if st.get("status_code") == "ERROR":
+            sys.exit(f"영상 처리 실패: {st}")
+        time.sleep(5)
+    else:
+        sys.exit("영상 처리 시간 초과")
+
+    result = api("POST", f"{user_id}/media_publish", {"creation_id": cid, "access_token": token})
+    print(f"릴스 게시 완료! media id = {result['id']}")
+    log = json.loads(LOG.read_text()) if LOG.exists() else []
+    log.append({"no": no, "media_id": result["id"], "posted_at": time.strftime("%Y-%m-%d %H:%M:%S")})
+    LOG.write_text(json.dumps(log, ensure_ascii=False, indent=2))
+
+
+if __name__ == "__main__":
+    main()
