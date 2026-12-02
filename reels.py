@@ -2,11 +2,11 @@
 """[할머니의 한마디] 릴스 자동 업로드.
 
 sayings.csv 에서 아직 릴스로 안 올린 다음 번호를 골라
-9:16 카드 → 정지 화면 영상(MP4) 으로 만들고, Instagram API 로 릴스 게시합니다.
+9:16 카드 → 정지 화면 영상(MP4, music/ 의 음악 포함) 으로 만들고, Instagram API 로 릴스 게시합니다.
 영상은 GitHub 에 올리지 않고 Instagram 업로드 서버로 바로 보냅니다(resumable upload).
 
 환경변수: IG_USER_ID, IG_ACCESS_TOKEN, DEFAULT_CAPTION(선택),
-          REELS_START(선택, 기본 10), REELS_SECONDS(선택, 기본 7), DRY_RUN=1
+          REELS_START(선택, 기본 10), REELS_SECONDS(선택, 기본 10), DRY_RUN=1
 """
 import csv
 import json
@@ -36,17 +36,39 @@ def next_saying():
     return None, None
 
 
+def pick_music(no):
+    """music/ 폴더에 음악이 있으면 번호마다 돌아가며 고르고, 곡의 다른 구간을 씁니다."""
+    files = sorted(p for p in (ROOT / "music").glob("*") if p.suffix.lower() in {".m4a", ".mp3", ".wav", ".aac"})
+    if not files:
+        return None, 0
+    track = files[no % len(files)]
+    dur = float(subprocess.run(
+        ["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(track)],
+        capture_output=True, text=True, check=True).stdout.strip())
+    secs = float(os.environ.get("REELS_SECONDS") or 10)
+    span = max(dur - secs - 2, 0)
+    start = (no * 17.3) % span if span else 0
+    return track, start
+
+
 def make_video(no, lines):
     WORK.mkdir(exist_ok=True)
     img = make_card(no, lines, WORK / f"{no:03d}.jpg", full=True)
     out = WORK / f"{no:03d}.mp4"
-    secs = os.environ.get("REELS_SECONDS") or "7"
+    secs = float(os.environ.get("REELS_SECONDS") or 10)
+    track, start = pick_music(no)
+    if track:
+        audio_in = ["-ss", f"{start:.2f}", "-i", str(track)]
+        print(f"음악: {track.name} ({start:.0f}초부터)")
+    else:
+        audio_in = ["-f", "lavfi", "-i", "anullsrc=channel_layout=stereo:sample_rate=44100"]
+    fade = f"afade=t=in:d=0.8,afade=t=out:st={secs - 1.5:.2f}:d=1.5"
     subprocess.run([
         "ffmpeg", "-y", "-loglevel", "error",
-        "-loop", "1", "-framerate", "30", "-i", str(img),
-        "-f", "lavfi", "-i", "anullsrc=channel_layout=stereo:sample_rate=44100",
-        "-t", secs, "-c:v", "libx264", "-pix_fmt", "yuv420p", "-r", "30",
-        "-c:a", "aac", "-b:a", "128k", "-shortest", "-movflags", "+faststart", str(out),
+        "-loop", "1", "-framerate", "30", "-i", str(img), *audio_in,
+        "-t", f"{secs}", "-af", fade, "-c:v", "libx264", "-pix_fmt", "yuv420p", "-r", "30",
+        "-c:a", "aac", "-b:a", "160k", "-ar", "44100", "-ac", "2",
+        "-shortest", "-movflags", "+faststart", str(out),
     ], check=True)
     return out
 

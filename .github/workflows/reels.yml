@@ -6,6 +6,11 @@ on:
     - cron: "0 0 * * *"
     - cron: "0 9 * * *"
   workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "게시하지 않고 영상만 만들기"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -29,7 +34,13 @@ jobs:
           IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
           DEFAULT_CAPTION: ${{ vars.DEFAULT_CAPTION }}
           REELS_START: ${{ vars.REELS_START }}
+          DRY_RUN: ${{ inputs.dry_run && '1' || '' }}
         run: python reels.py
+      - if: inputs.dry_run
+        uses: actions/upload-artifact@v4
+        with:
+          name: reel-preview
+          path: build/
       - name: 게시 기록 저장
         run: |
           git config user.name "github-actions"
