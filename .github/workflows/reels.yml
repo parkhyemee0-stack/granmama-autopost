@@ -22,7 +22,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install pillow && sudo apt-get install -y -qq ffmpeg >/dev/null
+      - run: pip install pillow && (which ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg))
       - name: 다음 릴스 게시
         env:
           IG_USER_ID: ${{ secrets.IG_USER_ID }}
