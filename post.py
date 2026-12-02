@@ -70,7 +70,18 @@ def next_image():
     return files[0] if files else None
 
 
+def check():
+    """게시하지 않고 토큰과 계정 연결만 확인합니다."""
+    user_id = env("IG_USER_ID")
+    token = env("IG_ACCESS_TOKEN")
+    info = api("GET", user_id, {"fields": "username,media_count", "access_token": token})
+    print(f"연결 확인 완료: @{info.get('username')} (게시물 {info.get('media_count')}개)")
+
+
 def main():
+    if os.environ.get("CHECK") == "1":
+        check()
+        return
     dry = os.environ.get("DRY_RUN") == "1"
     img = next_image()
     if not img:

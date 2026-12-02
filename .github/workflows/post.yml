@@ -6,7 +6,12 @@ on:
     - cron: "0 0 * * *"
     - cron: "0 4 * * *"
     - cron: "0 10 * * *"
-  workflow_dispatch: {}   # Actions 탭에서 수동 실행 가능
+  workflow_dispatch:      # Actions 탭에서 수동 실행 가능
+    inputs:
+      check_only:
+        description: "게시하지 않고 연결만 확인"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -29,6 +34,7 @@ jobs:
           IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
           IMAGE_BASE_URL: https://raw.githubusercontent.com/${{ github.repository }}/${{ github.ref_name }}/queue
           DEFAULT_CAPTION: ${{ vars.DEFAULT_CAPTION }}
+          CHECK: ${{ inputs.check_only && '1' || '' }}
         run: python post.py
       - name: 게시 기록 저장
         run: |
