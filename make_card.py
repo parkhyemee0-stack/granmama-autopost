@@ -26,22 +26,37 @@ LEADING = 87
 MAX_WIDTH = 920        # 노트 줄 폭(80~1000) 안에 들어가게
 
 
-def make_card(no, lines, out, font_path=DEFAULT_FONT):
+FEED_CROP = (0, 250, 1080, 1600)  # 피드용 4:5 (1080x1350) — 인스타 API는 9:16 피드 사진을 받지 않습니다
+
+
+def wrap(d, line, font):
+    """줄이 노트 폭을 넘으면 띄어쓰기 기준으로 다음 줄로 넘깁니다."""
+    out, cur = [], ""
+    for word in line.split(" "):
+        test = f"{cur} {word}".strip()
+        if cur and d.textlength(test, font=font) > MAX_WIDTH:
+            out.append(cur)
+            cur = word
+        else:
+            cur = test
+    return out + [cur]
+
+
+def make_card(no, lines, out, font_path=DEFAULT_FONT, full=False):
     img = Image.open(BACKGROUND).convert("RGB")
     W, _ = img.size
     d = ImageDraw.Draw(img)
 
     f_title = ImageFont.truetype(str(font_path), TITLE_SIZE)
-    size = BODY_SIZE
-    f_body = ImageFont.truetype(str(font_path), size)
-    while size > 30 and max(d.textlength(l, font=f_body) for l in lines) > MAX_WIDTH:
-        size -= 2
-        f_body = ImageFont.truetype(str(font_path), size)
+    f_body = ImageFont.truetype(str(font_path), BODY_SIZE)
+    lines = [w for l in lines for w in wrap(d, l, f_body)]
 
     d.text((W / 2, TITLE_BASELINE), f"[할머니의 한마디 {no:03d}]", font=f_title, fill=INK, anchor="ms")
     for i, line in enumerate(lines):
         d.text((W / 2, BODY_BASELINE + LEADING * i), line, font=f_body, fill=INK, anchor="ms")
 
+    if not full:
+        img = img.crop(FEED_CROP)
     Path(out).parent.mkdir(parents=True, exist_ok=True)
     img.save(out, "JPEG", quality=95)
     return out
@@ -53,5 +68,6 @@ if __name__ == "__main__":
     p.add_argument("--text", required=True, help="줄은 | 로 구분")
     p.add_argument("--out", required=True)
     p.add_argument("--font", default=str(DEFAULT_FONT))
+    p.add_argument("--full", action="store_true", help="9:16 원본 크기(릴스용)로 저장")
     a = p.parse_args()
-    print(make_card(a.no, [s.strip() for s in a.text.split("|")], a.out, a.font))
+    print(make_card(a.no, [s.strip() for s in a.text.split("|")], a.out, a.font, a.full))
