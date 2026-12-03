@@ -29,14 +29,11 @@ def parse(spec):
     return out
 
 
-def main():
-    user_id = env("IG_USER_ID").strip()
-    token = env("IG_ACCESS_TOKEN").strip().strip('"').strip("'")
-    base = env("STORY_BASE_URL").rstrip("/")
-    nums = parse(env("STORY_NUMBERS"))
+def post_stories(nums, user_id, token, base):
+    """번호 목록을 스토리로 올립니다. 이미 올린 번호와 이미지가 없는 번호는 건너뜁니다."""
+    base = base.rstrip("/")
     log = json.loads(LOG.read_text()) if LOG.exists() else []
     done = {e["no"] for e in log}
-
     for no in nums:
         if no in done:
             print(f"{no:03d}: 이미 스토리에 올림, 건너뜀")
@@ -44,8 +41,7 @@ def main():
         if not (ROOT / "stories" / f"{no:03d}.jpg").exists():
             print(f"{no:03d}: stories/{no:03d}.jpg 가 없어 건너뜀")
             continue
-        url = f"{base}/{no:03d}.jpg"
-        cid = api("POST", f"{user_id}/media", {"media_type": "STORIES", "image_url": url,
+        cid = api("POST", f"{user_id}/media", {"media_type": "STORIES", "image_url": f"{base}/{no:03d}.jpg",
                                                 "access_token": token})["id"]
         wait_ready(cid, token)
         res = None
@@ -61,6 +57,12 @@ def main():
         log.append({"no": no, "media_id": res["id"], "posted_at": time.strftime("%Y-%m-%d %H:%M:%S", time.gmtime())})
         LOG.write_text(json.dumps(log, ensure_ascii=False, indent=2) + "\n")
         time.sleep(3)
+
+
+def main():
+    user_id = env("IG_USER_ID").strip()
+    token = env("IG_ACCESS_TOKEN").strip().strip('"').strip("'")
+    post_stories(parse(env("STORY_NUMBERS")), user_id, token, env("STORY_BASE_URL"))
 
 
 if __name__ == "__main__":

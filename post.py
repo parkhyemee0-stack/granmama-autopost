@@ -175,6 +175,15 @@ def main():
                     "posted_at": time.strftime("%Y-%m-%d %H:%M:%S")})
     LOG.write_text(json.dumps(log, ensure_ascii=False, indent=2))
 
+    # 같은 카드를 스토리(9:16)에도 올리기 (실패해도 피드 기록은 이미 저장됨)
+    story_base = os.environ.get("STORY_BASE_URL", "").strip()
+    if story_base:
+        try:
+            from story import post_stories
+            post_stories(nums, user_id, token, story_base)
+        except (Exception, SystemExit) as e:
+            print(f"[경고] 스토리 게시 실패: {e}")
+
 
 if __name__ == "__main__":
     main()
