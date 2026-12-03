@@ -23,6 +23,10 @@ TITLE_SIZE, BODY_SIZE = 40, 50
 TITLE_BASELINE = 707   # PSD에서 잰 값
 BODY_BASELINE = 900    # 본문 첫 줄
 LEADING = 87
+HANDLE = "@rich__granmama"   # 원래 게시물처럼 제목 위에 연한 회색으로
+HANDLE_SIZE = 40
+HANDLE_BASELINE = 626
+HANDLE_INK = (150, 150, 150)
 MAX_WIDTH = 920        # 노트 줄 폭(80~1000) 안에 들어가게
 
 
@@ -51,6 +55,9 @@ def make_card(no, lines, out, font_path=DEFAULT_FONT, full=False):
     f_body = ImageFont.truetype(str(font_path), BODY_SIZE)
     lines = [w for l in lines for w in wrap(d, l, f_body)]
 
+    if HANDLE:
+        f_handle = ImageFont.truetype(str(font_path), HANDLE_SIZE)
+        d.text((W / 2, HANDLE_BASELINE), HANDLE, font=f_handle, fill=HANDLE_INK, anchor="ms")
     d.text((W / 2, TITLE_BASELINE), f"[할머니의 한마디 {no:03d}]", font=f_title, fill=INK, anchor="ms")
     for i, line in enumerate(lines):
         d.text((W / 2, BODY_BASELINE + LEADING * i), line, font=f_body, fill=INK, anchor="ms")
