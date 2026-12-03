@@ -1,0 +1,38 @@
+name: 쓰레드 지난 카드 올리기
+
+on:
+  workflow_dispatch:
+    inputs:
+      numbers:
+        description: "올릴 카드 번호 (예: 10-21) — 3장씩 묶어 순서대로"
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: instagram-post
+  cancel-in-progress: false
+
+jobs:
+  threads:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: 쓰레드에 올리기
+        env:
+          THREADS_ACCESS_TOKEN: ${{ secrets.THREADS_ACCESS_TOKEN }}
+          IMAGE_BASE_URL: https://raw.githubusercontent.com/${{ github.repository }}/${{ github.ref_name }}/posted
+          PER_POST: ${{ vars.PER_POST }}
+          THREADS_NUMBERS: ${{ inputs.numbers }}
+        run: python threads_backfill.py
+      - name: 기록 저장
+        if: always()
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add posted_log.json
+          git diff --cached --quiet || { git commit -m "쓰레드 지난 카드 게시: $(date -u +%F)"; git pull --rebase -q; git push; }
