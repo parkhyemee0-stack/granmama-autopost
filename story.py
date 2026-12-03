@@ -1,0 +1,59 @@
+#!/usr/bin/env python3
+"""인스타그램 스토리 올리기 (공식 API, media_type=STORIES).
+
+stories/ 폴더의 9:16 카드(예: stories/010.jpg)를 번호 순서대로 스토리에 올립니다.
+STORY_NUMBERS 에 올릴 번호를 쉼표/범위로 줍니다. 예) "10-21" 또는 "10,11,12"
+이미 올린 번호는 stories_log.json 에 남겨서 두 번 올리지 않습니다.
+"""
+import json
+import os
+import time
+from pathlib import Path
+
+from post import api, env, wait_ready
+
+ROOT = Path(__file__).resolve().parent
+LOG = ROOT / "stories_log.json"
+
+
+def parse(spec):
+    out = []
+    for part in spec.replace(" ", "").split(","):
+        if not part:
+            continue
+        if "-" in part:
+            a, b = map(int, part.split("-"))
+            out += range(a, b + 1)
+        else:
+            out.append(int(part))
+    return out
+
+
+def main():
+    user_id = env("IG_USER_ID").strip()
+    token = env("IG_ACCESS_TOKEN").strip().strip('"').strip("'")
+    base = env("STORY_BASE_URL").rstrip("/")
+    nums = parse(env("STORY_NUMBERS"))
+    log = json.loads(LOG.read_text()) if LOG.exists() else []
+    done = {e["no"] for e in log}
+
+    for no in nums:
+        if no in done:
+            print(f"{no:03d}: 이미 스토리에 올림, 건너뜀")
+            continue
+        if not (ROOT / "stories" / f"{no:03d}.jpg").exists():
+            print(f"{no:03d}: stories/{no:03d}.jpg 가 없어 건너뜀")
+            continue
+        url = f"{base}/{no:03d}.jpg"
+        cid = api("POST", f"{user_id}/media", {"media_type": "STORIES", "image_url": url,
+                                                "access_token": token})["id"]
+        wait_ready(cid, token)
+        res = api("POST", f"{user_id}/media_publish", {"creation_id": cid, "access_token": token})
+        print(f"{no:03d}: 스토리 게시 완료 (id {res['id']})")
+        log.append({"no": no, "media_id": res["id"], "posted_at": time.strftime("%Y-%m-%d %H:%M:%S", time.gmtime())})
+        LOG.write_text(json.dumps(log, ensure_ascii=False, indent=2) + "\n")
+        time.sleep(3)
+
+
+if __name__ == "__main__":
+    main()
