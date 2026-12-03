@@ -43,6 +43,7 @@ def wallpaper(lines, out, size=(1179, 2556)):
     # 화면 높이의 약 52% 지점에 있는 줄부터 시작 (시계 아래)
     start = min(range(len(rules)), key=lambda i: abs(rules[i] - H * 0.52))
     lift = round(22 * k)
+    d.text((W / 2, rules[start - 1] - lift), "@rich__granmama", font=f_title, fill=(150, 150, 150), anchor="ms")
     d.text((W / 2, rules[start] - lift), "[할머니의 한마디]", font=f_title, fill=INK, anchor="ms")
     for i, l in enumerate(wrapped):
         d.text((W / 2, rules[start + 2 + i] - lift), l, font=f_body, fill=INK, anchor="ms")
