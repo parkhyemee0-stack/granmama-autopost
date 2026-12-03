@@ -2,8 +2,10 @@ name: 릴스 자동 게시
 
 on:
   schedule:
-    # 피드 게시와 같은 시간, 하루 2번 (한국시간 12:00, 21:00 — 점심·저녁 사용자가 가장 많은 시간) — GitHub cron은 UTC 기준
+    # 피드 게시와 같은 시간, 하루 3번 (한국시간 07:30 출근길, 12:00 점심, 21:00 저녁) — GitHub cron은 UTC 기준
     # GitHub 예약 실행은 가끔 늦거나 빠지므로 30분 간격으로 3번 깨우고, 이미 올렸으면 건너뜀
+    - cron: "37 22,23 * * *"
+    - cron: "7 23 * * *"
     - cron: "17 3,4 * * *"
     - cron: "47 3 * * *"
     - cron: "17 12,13 * * *"
@@ -38,7 +40,7 @@ jobs:
           DEFAULT_CAPTION: ${{ vars.DEFAULT_CAPTION }}
           REELS_START: ${{ vars.REELS_START }}
           DRY_RUN: ${{ inputs.dry_run && '1' || '' }}
-          SKIP_HOURS: ${{ github.event_name == 'schedule' && '4' || '' }}
+          SKIP_HOURS: ${{ github.event_name == 'schedule' && '3' || '' }}
         run: python reels.py
       - if: inputs.dry_run
         uses: actions/upload-artifact@v4
