@@ -48,7 +48,15 @@ def main():
         cid = api("POST", f"{user_id}/media", {"media_type": "STORIES", "image_url": url,
                                                 "access_token": token})["id"]
         wait_ready(cid, token)
-        res = api("POST", f"{user_id}/media_publish", {"creation_id": cid, "access_token": token})
+        res = None
+        for attempt in range(6):  # "아직 준비가 안 됨" 오류가 나면 잠시 기다렸다 다시
+            try:
+                res = api("POST", f"{user_id}/media_publish", {"creation_id": cid, "access_token": token})
+                break
+            except SystemExit as e:
+                if "2207027" not in str(e) or attempt == 5:
+                    raise
+                time.sleep(10)
         print(f"{no:03d}: 스토리 게시 완료 (id {res['id']})")
         log.append({"no": no, "media_id": res["id"], "posted_at": time.strftime("%Y-%m-%d %H:%M:%S", time.gmtime())})
         LOG.write_text(json.dumps(log, ensure_ascii=False, indent=2) + "\n")
