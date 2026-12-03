@@ -87,6 +87,9 @@ def upload(container_id, path, token):
 
 
 def main():
+    from post import recently_posted
+    if os.environ.get("DRY_RUN") != "1" and recently_posted(str(LOG)):
+        return
     no, lines = next_saying()
     if no is None:
         print("릴스로 올릴 새 문장이 없습니다. sayings.csv 에 문장을 추가해 주세요.")

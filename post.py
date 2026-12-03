@@ -92,6 +92,23 @@ def check():
     print(f"연결 확인 완료: @{info.get('username')} (게시물 {info.get('media_count')}개)")
 
 
+def recently_posted(log_path):
+    """예약 실행이 여러 번 깨어나도 한 번만 올리도록, SKIP_HOURS 안에 올린 기록이 있으면 True."""
+    hours = float(os.environ.get("SKIP_HOURS") or 0)
+    if not hours or not os.path.exists(log_path):
+        return False
+    import datetime as dt
+    entries = json.load(open(log_path, encoding="utf-8"))
+    if not entries:
+        return False
+    last = dt.datetime.strptime(entries[-1]["posted_at"], "%Y-%m-%d %H:%M:%S")
+    gap = dt.datetime.utcnow() - last
+    if gap < dt.timedelta(hours=hours):
+        print(f"최근 {gap} 전에 이미 게시해서 이번 예약 실행은 건너뜁니다.")
+        return True
+    return False
+
+
 def main():
     if os.environ.get("CHECK") == "1":
         check()
@@ -99,6 +116,8 @@ def main():
         threads.check()
         return
     dry = os.environ.get("DRY_RUN") == "1"
+    if not dry and recently_posted("posted_log.json"):
+        return
     # 한 게시글에 넣을 장수 (2장 이상이면 여러 장 넘겨 보는 캐러셀 게시글, 최대 10장)
     per_post = max(1, min(10, int(os.environ.get("PER_POST") or 1)))
     imgs = next_images(per_post)
