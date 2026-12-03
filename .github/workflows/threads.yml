@@ -34,5 +34,5 @@ jobs:
         run: |
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
-          git add posted_log.json
+          git add posted_log.json threads_log.json 2>/dev/null || true
           git diff --cached --quiet || { git commit -m "쓰레드 지난 카드 게시: $(date -u +%F)"; git pull --rebase -q; git push; }
