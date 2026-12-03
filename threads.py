@@ -45,12 +45,12 @@ def check():
     print(f"쓰레드 연결 확인 완료: @{me.get('username')}")
 
 
-def post(image_urls, text):
+def post(image_urls, text, tag=None):
     token = os.environ.get("THREADS_ACCESS_TOKEN", "").strip()
     if not token:
         print("쓰레드 토큰이 없어 쓰레드 게시는 건너뜁니다.")
         return None
-    tag = os.environ.get("THREADS_TAG", "할머니의한마디").strip()
+    tag = tag or os.environ.get("THREADS_TAG", "할머니의한마디").strip()
     base = {"access_token": token}
     if len(image_urls) == 1:
         cid = _call("POST", "me/threads", {**base, "media_type": "IMAGE", "image_url": image_urls[0],

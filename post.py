@@ -162,7 +162,8 @@ def main():
     threads_id = None
     try:
         import threads
-        threads_id = threads.post(urls, build(nums, tags=False))
+        from hooks import threads_text, threads_tag
+        threads_id = threads.post(urls, threads_text(nums), threads_tag(nums))
     except Exception as e:
         print(f"[경고] 쓰레드 게시 실패: {e}")
 
