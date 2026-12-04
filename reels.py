@@ -101,9 +101,7 @@ def add_granma(img_path, size=300):
 
 def make_video(no, lines):
     WORK.mkdir(exist_ok=True)
-    img = add_hook(make_card(no, lines, WORK / f"{no:03d}.jpg", full=True,
-                             body_size=66, leading=110, stroke=1, body_top=930), no)  # 릴스는 본문을 크고 진하게
-    add_granma(img)  # 본문 아래 할머니 사진
+    img = make_card(no, lines, WORK / f"{no:03d}.jpg", full=True)
     out = WORK / f"{no:03d}.mp4"
     secs = float(os.environ.get("REELS_SECONDS") or 10)
     track, start = pick_music(no)
