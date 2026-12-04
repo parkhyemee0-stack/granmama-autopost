@@ -46,13 +46,13 @@ def wrap(d, line, font):
     return out + [cur]
 
 
-def make_card(no, lines, out, font_path=DEFAULT_FONT, full=False):
+def make_card(no, lines, out, font_path=DEFAULT_FONT, full=False, body_size=BODY_SIZE, leading=LEADING, stroke=0, body_top=BODY_BASELINE):
     img = Image.open(BACKGROUND).convert("RGB")
     W, _ = img.size
     d = ImageDraw.Draw(img)
 
     f_title = ImageFont.truetype(str(font_path), TITLE_SIZE)
-    f_body = ImageFont.truetype(str(font_path), BODY_SIZE)
+    f_body = ImageFont.truetype(str(font_path), body_size)
     lines = [w for l in lines for w in wrap(d, l, f_body)]
 
     if HANDLE:
@@ -60,7 +60,8 @@ def make_card(no, lines, out, font_path=DEFAULT_FONT, full=False):
         d.text((W / 2, HANDLE_BASELINE), HANDLE, font=f_handle, fill=HANDLE_INK, anchor="ms")
     d.text((W / 2, TITLE_BASELINE), f"[할머니의 한마디 {no:03d}]", font=f_title, fill=INK, anchor="ms")
     for i, line in enumerate(lines):
-        d.text((W / 2, BODY_BASELINE + LEADING * i), line, font=f_body, fill=INK, anchor="ms")
+        d.text((W / 2, body_top + leading * i), line, font=f_body, fill=INK, anchor="ms",
+               stroke_width=stroke, stroke_fill=INK)
 
     if not full:
         img = img.crop(FEED_CROP)

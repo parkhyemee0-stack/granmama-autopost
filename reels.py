@@ -60,18 +60,18 @@ def add_hook(img_path, no):
     img = Image.open(img_path).convert("RGB")
     W = img.size[0]
     d = ImageDraw.Draw(img)
-    font = ImageFont.truetype(str(DEFAULT_FONT), 68)
+    font = ImageFont.truetype(str(DEFAULT_FONT), 58)
     text = re.sub(r"[\U00010000-\U0010FFFF\u2600-\u27BF\uFE0F]", "", HOOKS[no % len(HOOKS)]).strip()
     lines = [text]
-    if d.textlength(text, font=font) > 860 and " " in text:  # 길면 가운데 띄어쓰기에서 두 줄로
+    if d.textlength(text, font=font) > 820 and " " in text:  # 길면 가운데 띄어쓰기에서 두 줄로
         mid = len(text) / 2
         cut = min((i for i, ch in enumerate(text) if ch == " "), key=lambda i: abs(i - mid))
         lines = [text[:cut], text[cut + 1:]]
-    base = 470 - 95 * (len(lines) - 1)
+    base = 470 - 82 * (len(lines) - 1)
     for i, line in enumerate(lines):
-        y = base + 95 * i
+        y = base + 82 * i
         w = d.textlength(line, font=font)
-        d.rectangle((W / 2 - w / 2 - 14, y - 44, W / 2 + w / 2 + 14, y + 12), fill=(255, 236, 140))  # 형광펜
+        d.rectangle((W / 2 - w / 2 - 14, y - 38, W / 2 + w / 2 + 12, y + 10), fill=(255, 236, 140))  # 형광펜
         d.text((W / 2, y), line, font=font, fill=(0, 0, 0), anchor="ms")
     img.save(img_path, "JPEG", quality=95)
     return img_path
@@ -79,7 +79,8 @@ def add_hook(img_path, no):
 
 def make_video(no, lines):
     WORK.mkdir(exist_ok=True)
-    img = add_hook(make_card(no, lines, WORK / f"{no:03d}.jpg", full=True), no)
+    img = add_hook(make_card(no, lines, WORK / f"{no:03d}.jpg", full=True,
+                             body_size=66, leading=110, stroke=1, body_top=930), no)  # 릴스는 본문을 크고 진하게
     out = WORK / f"{no:03d}.mp4"
     secs = float(os.environ.get("REELS_SECONDS") or 10)
     track, start = pick_music(no)
