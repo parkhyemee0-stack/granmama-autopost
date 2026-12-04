@@ -51,9 +51,35 @@ def pick_music(no):
     return track, start
 
 
+def add_hook(img_path, no):
+    """릴스 위쪽에 후킹 문구를 크게 넣습니다(처음 1~3초에 눈길을 잡도록)."""
+    from PIL import Image, ImageDraw, ImageFont
+    from hooks import HOOKS
+    import re
+    from make_card import DEFAULT_FONT
+    img = Image.open(img_path).convert("RGB")
+    W = img.size[0]
+    d = ImageDraw.Draw(img)
+    font = ImageFont.truetype(str(DEFAULT_FONT), 68)
+    text = re.sub(r"[\U00010000-\U0010FFFF\u2600-\u27BF\uFE0F]", "", HOOKS[no % len(HOOKS)]).strip()
+    lines = [text]
+    if d.textlength(text, font=font) > 860 and " " in text:  # 길면 가운데 띄어쓰기에서 두 줄로
+        mid = len(text) / 2
+        cut = min((i for i, ch in enumerate(text) if ch == " "), key=lambda i: abs(i - mid))
+        lines = [text[:cut], text[cut + 1:]]
+    base = 470 - 95 * (len(lines) - 1)
+    for i, line in enumerate(lines):
+        y = base + 95 * i
+        w = d.textlength(line, font=font)
+        d.rectangle((W / 2 - w / 2 - 14, y - 44, W / 2 + w / 2 + 14, y + 12), fill=(255, 236, 140))  # 형광펜
+        d.text((W / 2, y), line, font=font, fill=(0, 0, 0), anchor="ms")
+    img.save(img_path, "JPEG", quality=95)
+    return img_path
+
+
 def make_video(no, lines):
     WORK.mkdir(exist_ok=True)
-    img = make_card(no, lines, WORK / f"{no:03d}.jpg", full=True)
+    img = add_hook(make_card(no, lines, WORK / f"{no:03d}.jpg", full=True), no)
     out = WORK / f"{no:03d}.mp4"
     secs = float(os.environ.get("REELS_SECONDS") or 10)
     track, start = pick_music(no)
@@ -66,7 +92,7 @@ def make_video(no, lines):
     subprocess.run([
         "ffmpeg", "-y", "-loglevel", "error",
         "-loop", "1", "-framerate", "30", "-i", str(img), *audio_in,
-        "-t", f"{secs}", "-af", fade, "-c:v", "libx264", "-pix_fmt", "yuv420p", "-r", "30",
+        "-t", f"{secs}", "-af", fade, "-c:v", "libx264", "-preset", "slow", "-crf", "17", "-tune", "stillimage", "-pix_fmt", "yuv420p", "-r", "30",
         "-c:a", "aac", "-b:a", "160k", "-ar", "44100", "-ac", "2",
         "-shortest", "-movflags", "+faststart", str(out),
     ], check=True)

@@ -14,5 +14,5 @@ def build(numbers, tags=True):
     if len(lines) > 1:
         lines = [f"{i}. {s}" for i, s in enumerate(lines, 1)]
     body = "\n".join(lines)
-    cta = os.environ.get("CAPTION_CTA", "저장해 두고 힘들 때 꺼내 보렴 🤍").strip()
+    cta = os.environ.get("CAPTION_CTA", "저장해 두고 힘들 때 꺼내 보렴 🤍\n필요한 사람한테 보내 주렴 💌\n공감되면 댓글에 🤍 하나 남겨 주렴").strip()
     return "\n\n".join(x for x in (body, cta, tags) if x)
