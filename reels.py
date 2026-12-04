@@ -77,10 +77,33 @@ def add_hook(img_path, no):
     return img_path
 
 
+def add_granma(img_path, size=300):
+    """본문 아래에 프로필 할머니 사진을 동그랗게 넣습니다(assets/granma.jpg)."""
+    from PIL import Image, ImageDraw
+    face = ROOT / "assets" / "granma.jpg"
+    if not face.exists():
+        return img_path
+    img = Image.open(img_path).convert("RGB")
+    W = img.size[0]
+    gray = img.convert("L").crop((0, 850, W, 1600)).point(lambda v: 255 if v < 80 else 0)
+    box = gray.getbbox()  # 본문 글씨가 끝나는 곳 찾기
+    top = 850 + (box[3] if box else 300) + 80
+    pic = Image.open(face).convert("RGB").resize((size, size), Image.LANCZOS)
+    mask = Image.new("L", (size * 4, size * 4), 0)
+    ImageDraw.Draw(mask).ellipse((0, 0, size * 4, size * 4), fill=255)
+    mask = mask.resize((size, size), Image.LANCZOS)
+    x = (W - size) // 2
+    ImageDraw.Draw(img).ellipse((x - 8, top - 8, x + size + 8, top + size + 8), fill=(255, 236, 140))  # 노란 테두리
+    img.paste(pic, (x, top), mask)
+    img.save(img_path, "JPEG", quality=95)
+    return img_path
+
+
 def make_video(no, lines):
     WORK.mkdir(exist_ok=True)
     img = add_hook(make_card(no, lines, WORK / f"{no:03d}.jpg", full=True,
                              body_size=66, leading=110, stroke=1, body_top=930), no)  # 릴스는 본문을 크고 진하게
+    add_granma(img)  # 본문 아래 할머니 사진
     out = WORK / f"{no:03d}.mp4"
     secs = float(os.environ.get("REELS_SECONDS") or 10)
     track, start = pick_music(no)
