@@ -47,6 +47,22 @@ def wrap(d, line, font):
     return out + [cur]
 
 
+STORY_KEYWORDS = "부자 할머니 돈 공부 인생 조언 좋은 글귀 명언 재테크 위로 동기부여 자기계발 할머니의 한마디"
+
+
+def hide_keywords(out, font_path=DEFAULT_FONT):
+    """스토리 맨 아래에 배경과 거의 같은 색으로 검색 키워드를 작게 숨겨 넣습니다."""
+    img = Image.open(out).convert("RGB")
+    W, H = img.size
+    d = ImageDraw.Draw(img)
+    y = H - 60
+    r, g, b = img.getpixel((W // 2, y))
+    f = ImageFont.truetype(str(font_path), 22)
+    d.text((W / 2, y), STORY_KEYWORDS, font=f, fill=(max(r - 4, 0), max(g - 4, 0), max(b - 4, 0)), anchor="ms")
+    img.save(out, "JPEG", quality=95)
+    return out
+
+
 def make_card(no, lines, out, font_path=DEFAULT_FONT, full=False, body_size=BODY_SIZE, leading=LEADING, stroke=0, body_top=BODY_BASELINE, highlight=(-1,)):
     img = Image.open(BACKGROUND).convert("RGB")
     W, _ = img.size
