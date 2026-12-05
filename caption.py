@@ -15,4 +15,6 @@ def build(numbers, tags=True):
         lines = [f"{i}. {s}" for i, s in enumerate(lines, 1)]
     body = "\n".join(lines)
     cta = os.environ.get("CAPTION_CTA", "저장해 두고 힘들 때 꺼내 보렴 🤍").strip()
-    return "\n\n".join(x for x in (body, cta, tags) if x)
+    # 인스타 검색에 걸리도록 첫 줄에 키워드(쓰레드용 tags=False 에는 넣지 않음)
+    keyword = os.environ.get("CAPTION_KEYWORD", "부자 할머니가 알려주는 돈 공부·인생 조언 👵").strip() if tags else ""
+    return "\n\n".join(x for x in (keyword, body, cta, tags) if x)
