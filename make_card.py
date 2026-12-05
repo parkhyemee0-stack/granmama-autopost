@@ -23,6 +23,7 @@ TITLE_SIZE, BODY_SIZE = 40, 50
 TITLE_BASELINE = 707   # PSD에서 잰 값
 BODY_BASELINE = 900    # 본문 첫 줄
 LEADING = 87
+HIGHLIGHT = (255, 238, 135)  # 형광펜 노랑
 HANDLE = "@rich__granmama"   # 원래 게시물처럼 제목 위에 연한 회색으로
 HANDLE_SIZE = 40
 HANDLE_BASELINE = 626
@@ -46,7 +47,7 @@ def wrap(d, line, font):
     return out + [cur]
 
 
-def make_card(no, lines, out, font_path=DEFAULT_FONT, full=False, body_size=BODY_SIZE, leading=LEADING, stroke=0, body_top=BODY_BASELINE):
+def make_card(no, lines, out, font_path=DEFAULT_FONT, full=False, body_size=BODY_SIZE, leading=LEADING, stroke=0, body_top=BODY_BASELINE, highlight=(-1,)):
     img = Image.open(BACKGROUND).convert("RGB")
     W, _ = img.size
     d = ImageDraw.Draw(img)
@@ -59,6 +60,11 @@ def make_card(no, lines, out, font_path=DEFAULT_FONT, full=False, body_size=BODY
         f_handle = ImageFont.truetype(str(font_path), HANDLE_SIZE)
         d.text((W / 2, HANDLE_BASELINE), HANDLE, font=f_handle, fill=HANDLE_INK, anchor="ms")
     d.text((W / 2, TITLE_BASELINE), f"[할머니의 한마디 {no:03d}]", font=f_title, fill=INK, anchor="ms")
+    for i in highlight:  # 형광펜: 글자 뒤에 노란 띠
+        i = i % len(lines)
+        y = body_top + leading * i
+        w = d.textlength(lines[i], font=f_body)
+        d.rectangle((W / 2 - w / 2 - 10, y - body_size * 0.55, W / 2 + w / 2 + 10, y + body_size * 0.18), fill=HIGHLIGHT)
     for i, line in enumerate(lines):
         d.text((W / 2, body_top + leading * i), line, font=f_body, fill=INK, anchor="ms",
                stroke_width=stroke, stroke_fill=INK)
