@@ -63,12 +63,12 @@ def hide_keywords(out, font_path=DEFAULT_FONT):
     return out
 
 
-def make_card(no, lines, out, font_path=DEFAULT_FONT, full=False, body_size=BODY_SIZE, leading=LEADING, stroke=0, body_top=BODY_BASELINE, highlight=(-1,), title=None, handle=HANDLE, handle_font=None, handle_size=HANDLE_SIZE):
+def make_card(no, lines, out, font_path=DEFAULT_FONT, full=False, body_size=BODY_SIZE, leading=LEADING, stroke=0, body_top=BODY_BASELINE, highlight=(-1,), title=None, handle=HANDLE, handle_font=None, handle_size=HANDLE_SIZE, title_font=None, title_size=TITLE_SIZE):
     img = Image.open(BACKGROUND).convert("RGB")
     W, _ = img.size
     d = ImageDraw.Draw(img)
 
-    f_title = ImageFont.truetype(str(font_path), TITLE_SIZE)
+    f_title = ImageFont.truetype(str(title_font or font_path), title_size)
     f_body = ImageFont.truetype(str(font_path), body_size)
     lines = [w for l in lines for w in wrap(d, l, f_body)]
 

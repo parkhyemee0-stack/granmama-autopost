@@ -5,7 +5,7 @@ from make_card import make_card, MAX_WIDTH, BACKGROUND
 
 P = "/System/Library/Fonts/Supplemental/"
 BODY, SIZE = P + "Apple Chancery.ttf", 44
-KW = dict(font_path=BODY, body_size=SIZE, handle="@ask.rich.granny", handle_font=P + "Savoye LET.ttc", handle_size=52)
+KW = dict(font_path=BODY, body_size=SIZE, handle="@ask.rich.granny", handle_font=P + "Savoye LET.ttc", handle_size=52, title_font=P + "Savoye LET.ttc", title_size=54)
 d = ImageDraw.Draw(Image.new("RGB", (10, 10)))
 f = ImageFont.truetype(BODY, SIZE)
 
