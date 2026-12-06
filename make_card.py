@@ -63,7 +63,7 @@ def hide_keywords(out, font_path=DEFAULT_FONT):
     return out
 
 
-def make_card(no, lines, out, font_path=DEFAULT_FONT, full=False, body_size=BODY_SIZE, leading=LEADING, stroke=0, body_top=BODY_BASELINE, highlight=(-1,)):
+def make_card(no, lines, out, font_path=DEFAULT_FONT, full=False, body_size=BODY_SIZE, leading=LEADING, stroke=0, body_top=BODY_BASELINE, highlight=(-1,), title=None, handle=HANDLE, handle_font=None, handle_size=HANDLE_SIZE):
     img = Image.open(BACKGROUND).convert("RGB")
     W, _ = img.size
     d = ImageDraw.Draw(img)
@@ -72,10 +72,10 @@ def make_card(no, lines, out, font_path=DEFAULT_FONT, full=False, body_size=BODY
     f_body = ImageFont.truetype(str(font_path), body_size)
     lines = [w for l in lines for w in wrap(d, l, f_body)]
 
-    if HANDLE:
-        f_handle = ImageFont.truetype(str(font_path), HANDLE_SIZE)
-        d.text((W / 2, HANDLE_BASELINE), HANDLE, font=f_handle, fill=HANDLE_INK, anchor="ms")
-    d.text((W / 2, TITLE_BASELINE), f"[할머니의 한마디 {no:03d}]", font=f_title, fill=INK, anchor="ms")
+    if handle:
+        f_handle = ImageFont.truetype(str(handle_font or font_path), handle_size)
+        d.text((W / 2, HANDLE_BASELINE), handle, font=f_handle, fill=HANDLE_INK, anchor="ms")
+    d.text((W / 2, TITLE_BASELINE), title or f"[할머니의 한마디 {no:03d}]", font=f_title, fill=INK, anchor="ms")
     for i in highlight:  # 형광펜: 글자 뒤에 노란 띠
         i = i % len(lines)
         y = body_top + leading * i
