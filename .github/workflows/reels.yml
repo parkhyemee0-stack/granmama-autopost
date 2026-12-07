@@ -38,6 +38,9 @@ jobs:
           IG_USER_ID: ${{ secrets.IG_USER_ID }}
           IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
           DEFAULT_CAPTION: ${{ vars.DEFAULT_CAPTION }}
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
           REELS_START: ${{ vars.REELS_START }}
           DRY_RUN: ${{ inputs.dry_run && '1' || '' }}
           SKIP_HOURS: ${{ github.event_name == 'schedule' && '3' || '' }}

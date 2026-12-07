@@ -2,7 +2,7 @@
 """[할머니의 한마디] 릴스 자동 업로드.
 
 sayings.csv 에서 아직 릴스로 안 올린 다음 번호를 골라
-9:16 카드 → 정지 화면 영상(MP4, music/ 의 음악 포함) 으로 만들고, Instagram API 로 릴스 게시합니다.
+9:16 카드 → 정지 화면 영상(MP4, 소리 없음) 으로 만들고, Instagram API 로 릴스 게시합니다.
 영상은 GitHub 에 올리지 않고 Instagram 업로드 서버로 바로 보냅니다(resumable upload).
 
 환경변수: IG_USER_ID, IG_ACCESS_TOKEN, DEFAULT_CAPTION(선택),
@@ -104,18 +104,12 @@ def make_video(no, lines):
     img = make_card(no, lines, WORK / f"{no:03d}.jpg", full=True)
     out = WORK / f"{no:03d}.mp4"
     secs = float(os.environ.get("REELS_SECONDS") or 10)
-    track, start = pick_music(no)
-    if track:
-        audio_in = ["-ss", f"{start:.2f}", "-i", str(track)]
-        print(f"음악: {track.name} ({start:.0f}초부터)")
-    else:
-        audio_in = ["-f", "lavfi", "-i", "anullsrc=channel_layout=stereo:sample_rate=44100"]
-    fade = f"afade=t=in:d=0.8,afade=t=out:st={secs - 1.5:.2f}:d=1.5"
+    # 소리 없는 릴스: 오디오 트랙 자체를 넣지 않습니다 (music/ 폴더도 쓰지 않음)
     subprocess.run([
         "ffmpeg", "-y", "-loglevel", "error",
-        "-loop", "1", "-framerate", "30", "-i", str(img), *audio_in,
-        "-t", f"{secs}", "-af", fade, "-c:v", "libx264", "-preset", "slow", "-crf", "17", "-tune", "stillimage", "-pix_fmt", "yuv420p", "-r", "30",
-        "-c:a", "aac", "-b:a", "160k", "-ar", "44100", "-ac", "2",
+        "-loop", "1", "-framerate", "30", "-i", str(img),
+        "-t", f"{secs}", "-c:v", "libx264", "-preset", "slow", "-crf", "17", "-tune", "stillimage", "-pix_fmt", "yuv420p", "-r", "30",
+        "-an",
         "-shortest", "-movflags", "+faststart", str(out),
     ], check=True)
     return out
@@ -169,8 +163,17 @@ def main():
 
     result = api("POST", f"{user_id}/media_publish", {"creation_id": cid, "access_token": token})
     print(f"릴스 게시 완료! media id = {result['id']}")
+    entry = {"no": no, "media_id": result["id"], "posted_at": time.strftime("%Y-%m-%d %H:%M:%S")}
+    try:  # 유튜브 쇼츠에도 올리기 (실패해도 인스타 게시는 유지)
+        from youtube import upload_short
+        title = f"[할머니의 한마디 {no:03d}] " + lines[0].rstrip(",. ")
+        yt = upload_short(video, title, caption, ["부자할머니", "인생조언", "돈공부", "명언", "좋은글"])
+        if yt:
+            entry["youtube_id"] = yt
+    except Exception as e:
+        print(f"유튜브 업로드 실패(인스타는 정상 게시됨): {e}")
     log = json.loads(LOG.read_text()) if LOG.exists() else []
-    log.append({"no": no, "media_id": result["id"], "posted_at": time.strftime("%Y-%m-%d %H:%M:%S")})
+    log.append(entry)
     LOG.write_text(json.dumps(log, ensure_ascii=False, indent=2))
 
 
