@@ -66,7 +66,8 @@ def load_captions():
 
 
 def next_images(n):
-    files = sorted(p for p in QUEUE.glob("*") if p.suffix.lower() in EXTS)
+    files = sorted((p for p in QUEUE.glob("*") if p.suffix.lower() in EXTS),
+                   key=lambda p: (0, int(p.stem), "") if p.stem.isdigit() else (1, 0, p.name))  # 숫자 순서 (999 다음 1000)
     return files[:n]
 
 
