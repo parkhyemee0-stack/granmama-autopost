@@ -1,0 +1,55 @@
+name: Instagram 영어 계정 자동 게시 (@ask.rich.granny)
+
+on:
+  schedule:
+    # 미국 동부시간 기준 하루 3번: 08:00 / 12:30 / 20:00 (한국시간 22:00 / 02:30 / 10:00)
+    # GitHub 예약이 늦거나 빠지는 것을 대비해 조금 일찍부터 10분마다 깨우고, 이미 올렸으면 건너뜀
+    - cron: "48,58 12 * * *"            # 미국 07:48~
+    - cron: "8,18,28,38,48,58 13 * * *"
+    - cron: "18,28,38,48,58 17 * * *"   # 미국 12:18~
+    - cron: "8,18,28,38 18 * * *"
+    - cron: "48,58 0 * * *"             # 미국 19:48~
+    - cron: "8,18,28,38,48,58 1 * * *"
+  workflow_dispatch:
+    inputs:
+      check_only:
+        description: "게시하지 않고 연결만 확인"
+        type: boolean
+        default: false
+      dry_run:
+        description: "올리지 않고 무엇을 올릴지만 보기"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: instagram-post-en
+  cancel-in-progress: false
+
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: 다음 영어 카드 게시
+        env:
+          EN_IG_USER_ID: ${{ secrets.EN_IG_USER_ID }}
+          EN_IG_ACCESS_TOKEN: ${{ secrets.EN_IG_ACCESS_TOKEN }}
+          IMAGE_BASE_URL: https://raw.githubusercontent.com/${{ github.repository }}/${{ github.ref_name }}/en/queue
+          STORY_BASE_URL: https://raw.githubusercontent.com/${{ github.repository }}/${{ github.ref_name }}/en/stories
+          PER_POST: "3"
+          CHECK: ${{ inputs.check_only && '1' || '' }}
+          DRY_RUN: ${{ inputs.dry_run && '1' || '' }}
+          SKIP_HOURS: ${{ github.event_name == 'schedule' && '3' || '' }}
+        run: python post_en.py
+      - name: 게시 기록 저장
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add -A en 2>/dev/null || true
+          git diff --cached --quiet || { git commit -m "영어 게시 완료: $(date -u +%F)"; git pull --rebase -q; git push; }
