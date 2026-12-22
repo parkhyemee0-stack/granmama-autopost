@@ -1,0 +1,36 @@
+name: 움직이는 릴스 샘플 (게시 안 함)
+
+on:
+  workflow_dispatch:
+    inputs:
+      hook:
+        description: "첫 화면 제목 (줄은 | 로 구분)"
+        required: true
+      text:
+        description: "문장 (줄은 | 로 구분)"
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  sample:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pillow && (which ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg))
+      - name: 영상 만들기
+        env:
+          HOOK: ${{ inputs.hook }}
+          TEXT: ${{ inputs.text }}
+        run: |
+          python reel_anim.py --hook "$HOOK" --text "$TEXT" --out build/frames
+          ffmpeg -y -loglevel error -framerate 30 -i build/frames/%04d.jpg -c:v libx264 -preset slow -crf 17 -pix_fmt yuv420p -an -movflags +faststart build/sample.mp4
+          ffprobe -v error -show_entries stream=codec_type,codec_name,width,height,duration -of default=nw=1 build/sample.mp4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: reel-sample
+          path: build/sample.mp4
