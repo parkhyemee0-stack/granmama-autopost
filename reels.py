@@ -128,6 +128,33 @@ def upload(container_id, path, token):
         sys.exit(f"영상 업로드 오류 {e.code}: {e.read().decode()}")
 
 
+def prepare(user_id, token, video, caption, tries=4):
+    """영상을 올리고 처리가 끝난 컨테이너 ID를 돌려줍니다.
+
+    인스타 서버가 가끔 영상을 거절해서(ProcessingFailedError), 실패하면 새 컨테이너로 다시 시도합니다.
+    게시(media_publish) 전 단계만 반복하므로 같은 릴스가 두 번 올라가지 않습니다.
+    """
+    for n in range(1, tries + 1):
+        try:
+            cid = api("POST", f"{user_id}/media", {
+                "media_type": "REELS", "upload_type": "resumable", "caption": caption,
+                "share_to_feed": "true", "access_token": token})["id"]
+            upload(cid, video, token)
+            for _ in range(60):  # 영상 처리는 최대 5분 기다림
+                st = api("GET", cid, {"fields": "status_code,status", "access_token": token})
+                if st.get("status_code") == "FINISHED":
+                    return cid
+                if st.get("status_code") == "ERROR":
+                    sys.exit(f"영상 처리 실패: {st}")
+                time.sleep(5)
+            sys.exit("영상 처리 시간 초과")
+        except (SystemExit, OSError) as e:  # OSError: 네트워크 끊김·시간 초과
+            if n == tries:
+                raise
+            print(f"[경고] 릴스 업로드 {n}번째 실패, {15 * n}초 뒤 다시 시도: {e}", flush=True)
+            time.sleep(15 * n)
+
+
 def main():
     from post import recently_posted
     if os.environ.get("DRY_RUN") != "1" and recently_posted(str(LOG)):
@@ -146,21 +173,7 @@ def main():
 
     user_id = env("IG_USER_ID").strip()
     token = env("IG_ACCESS_TOKEN").strip().strip('"').strip("'")
-    cid = api("POST", f"{user_id}/media", {
-        "media_type": "REELS", "upload_type": "resumable", "caption": caption,
-        "share_to_feed": "true", "access_token": token})["id"]
-    upload(cid, video, token)
-
-    for _ in range(60):  # 영상 처리는 최대 5분 기다림
-        st = api("GET", cid, {"fields": "status_code,status", "access_token": token})
-        if st.get("status_code") == "FINISHED":
-            break
-        if st.get("status_code") == "ERROR":
-            sys.exit(f"영상 처리 실패: {st}")
-        time.sleep(5)
-    else:
-        sys.exit("영상 처리 시간 초과")
-
+    cid = prepare(user_id, token, video, caption)
     result = api("POST", f"{user_id}/media_publish", {"creation_id": cid, "access_token": token})
     print(f"릴스 게시 완료! media id = {result['id']}")
     entry = {"no": no, "media_id": result["id"], "posted_at": time.strftime("%Y-%m-%d %H:%M:%S")}
